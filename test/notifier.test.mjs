@@ -90,3 +90,11 @@ test('the first car keeps the old button id, so old messages still work', () => 
   const message = formatMessage({ kind: 'askKm', estimateKm: 1000, lastReadingDate: null }, 'https://x/', { id: 'main', name: 'Civic' });
   assert.equal(message.components[0].components.find((button) => button.custom_id).custom_id, 'km:open');
 });
+
+test('warranty reminder names the part, brand and end date', async () => {
+  const { formatMessage } = await import('../notifier/format.js');
+  const message = formatMessage({ kind: 'warranty', rows: [{ name: 'Battery', brand: 'GS', until: '2027-12-03', daysLeft: 20 }] }, 'https://example.test/');
+  assert.match(message.content, /Battery/);
+  assert.match(message.content, /GS/);
+  assert.match(message.content, /03\/12\/27/);
+});

@@ -2,6 +2,8 @@ import {
   buildStatuses, dueText, estimateKm, formatDate, formatKm, leftText, sortByUrgency, usageOf, usageText,
 } from '../core/schedule.js';
 import { lifeOf, lifespans, odometerSeries, roundProgress } from '../core/insights.js';
+import { costSummary } from '../core/costs.js';
+import { TYRE_LABELS, TYRE_POSITIONS, warranties } from '../core/extras.js';
 import { addReading, validateReading } from '../core/records.js';
 import {
   applySizes, lifeBar, lifespanChart, odometerChart, ringLegend, roundRing,
@@ -31,6 +33,34 @@ const okSection = (rows) => (rows.length === 0 ? null : h('details', { id: 's-ok
   h('summary', {}, tag('ok'), h('span', { class: 'num' }, t('{count} รายการ', { count: rows.length }))),
   h('ul', { class: 'list' }, rows.map(statusRow))));
 
+const numberInput = (id, placeholder) => h('input', { id, name: id, inputmode: 'decimal', autocomplete: 'off', placeholder });
+
+// Optional fuel and tyre details saved with today's reading.
+const extrasFields = () => h('details', { class: 'extras' },
+  h('summary', {}, t('ข้อมูลเพิ่มเติม: เติมน้ำมัน / ยาง')),
+  h('div', { class: 'stack' },
+    h('div', { class: 'grid-2' },
+      field(t('เติมน้ำมัน (ลิตร)'), 'fuelLitres', numberInput('fuelLitres', '40')),
+      field(t('ค่าน้ำมัน (บาท)'), 'fuelCost', numberInput('fuelCost', '1400'))),
+    h('label', { class: 'check', htmlFor: 'fuelFull' },
+      h('input', { type: 'checkbox', id: 'fuelFull', name: 'fuelFull', checked: true }),
+      h('span', {}, t('เติมเต็มถัง'))),
+    h('p', { class: 'group-title' }, t('ความลึกดอกยาง (มม.)')),
+    h('div', { class: 'grid-2' }, TYRE_POSITIONS.map((position) => field(t(TYRE_LABELS[position]), `tread-${position}`, numberInput(`tread-${position}`, '6.5')))),
+    field(t('ลมยาง (psi)'), 'pressure', numberInput('pressure', '35'))));
+
+const readExtras = (form) => {
+  const value = (name) => parseNumber(form.elements[name].value);
+  const tread = Object.fromEntries(TYRE_POSITIONS.map((position) => [position, value(`tread-${position}`)]).filter(([, mm]) => mm !== null));
+  const litres = value('fuelLitres');
+  const pressure = value('pressure');
+  return {
+    ...(Object.keys(tread).length ? { tread } : {}),
+    ...(pressure === null ? {} : { pressure }),
+    ...(litres === null ? {} : { fuel: { litres, cost: value('fuelCost'), isFull: form.elements.fuelFull.checked } }),
+  };
+};
+
 const kmForm = (ctx) => {
   const input = h('input', { id: 'km-now', inputmode: 'numeric', autocomplete: 'off', placeholder: t('เช่น 115000'), required: true });
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
@@ -38,7 +68,9 @@ const kmForm = (ctx) => {
   const submit = async (event) => {
     event.preventDefault();
     error.hidden = true;
-    const reading = { date: ctx.today, km: parseNumber(input.value) };
+    const form = event.target;
+    const sameDay = ctx.data.readings.find((entry) => entry.date === ctx.today) ?? {};
+    const reading = { ...sameDay, date: ctx.today, km: parseNumber(input.value), ...readExtras(form) };
     try {
       await submitting(button, () => ctx.mutate((data) => {
         const errors = validateReading(data, reading, ctx.today);
@@ -53,12 +85,29 @@ const kmForm = (ctx) => {
     }
   };
   return h('form', { class: 'stack', onSubmit: submit, novalidate: true },
-    h('div', { class: 'inline-form' }, field(t('เลขไมล์วันนี้'), 'km-now', input), button), error);
+    h('div', { class: 'inline-form' }, field(t('เลขไมล์วันนี้'), 'km-now', input), button), extrasFields(), error);
 };
 
 const scrollTo = (state) => (event) => {
   event.preventDefault();
   document.getElementById(`s-${state}`)?.scrollIntoView({ block: 'start' });
+};
+
+const URGENT_ORDER = ['overdue', 'watch', 'check', 'soon'];
+
+// Dashboard numbers: money this year, the next job, warranties running out.
+const statsRow = (ctx, rows) => {
+  const costs = costSummary(ctx.data, ctx.today);
+  const next = URGENT_ORDER.map((state) => rows.find((row) => row.state === state)).find(Boolean)
+    ?? rows.find((row) => row.state === 'ok');
+  const covers = warranties(ctx.data, ctx.today).filter((cover) => cover.isActive);
+  return h('div', { class: 'stats' },
+    h('a', { class: 'stat', href: '#/timeline' },
+      h('b', { class: 'num' }, formatKm(costs.thisYear)), h('span', {}, t('บาท ปีนี้'))),
+    h('div', { class: 'stat' },
+      h('b', {}, next ? next.item.name : '–'), h('span', {}, next ? leftText(next) : t('งานถัดไป'))),
+    h('a', { class: 'stat', href: '#/mycar' },
+      h('b', { class: 'num' }, String(covers.length)), h('span', {}, t('ประกันที่ยังเหลือ'))));
 };
 
 const hero = (ctx, rows) => {
@@ -69,7 +118,9 @@ const hero = (ctx, rows) => {
     ? t('จดจริงล่าสุด {km} km เมื่อ {date} · ใช้ราว {perDay} km/วัน', { km: formatKm(estimate.last.km), date: formatDate(estimate.last.date), perDay: Math.round(estimate.perDay) })
     : t('ยังไม่มีเลขไมล์');
   return h('section', { class: 'card hero' },
-    h('h1', {}, ctx.data.car.name),
+    h('div', { class: 'hero-head' },
+      h('h1', {}, ctx.data.car.name),
+      h('a', { class: 'btn btn-small', href: '#/mycar' }, t('รถของฉัน'))),
     h('div', { class: 'hero-grid' },
       h('div', { class: 'ring-box' },
         roundRing(progress),
@@ -83,6 +134,7 @@ const hero = (ctx, rows) => {
         ringLegend(progress),
         h('p', { class: 'muted' }, t('รอบ {km} km / {years} ปี', { km: formatKm(progress.round.km), years: progress.round.years })))),
     h('p', { class: 'muted' }, lastLine),
+    statsRow(ctx, rows),
     kmForm(ctx),
     h('div', { class: 'summary' }, SUMMARY_STATES.map((state) => h('a', { href: `#s-${state}`, onClick: scrollTo(state) },
       h('b', {}, String(count(state))), h('span', {}, t(STATUS[state].label))))));

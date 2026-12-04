@@ -1,6 +1,7 @@
 // Validation and immutable updates for visits and odometer readings.
 import { allReadings, daysBetween } from './schedule.js';
 import { t } from './i18n.js';
+import { validateExtras, validateWarranty } from './extras.js';
 
 const MAX_KM = 2000000;
 const MAX_KM_PER_DAY = 1500;
@@ -41,7 +42,7 @@ export const validateReading = (data, reading, today, options = {}) => {
   if (date > today) return [t('วันที่ต้องไม่เกินวันนี้')];
   if (!Number.isInteger(km) || km < 0 || km > MAX_KM) return [t('เลขไมล์ต้องเป็นจำนวนเต็มบวก')];
   const error = neighbourError(comparable(data, date, options), reading);
-  return error ? [error] : [];
+  return [...(error ? [error] : []), ...validateExtras(reading)];
 };
 
 const itemErrors = (data, itemIds) => {
@@ -64,6 +65,7 @@ export const validateVisit = (data, visit, today) => [
   ...validateReading(data, visit, today, { visitId: visit.id, isReplacingSameDate: false }),
   ...itemErrors(data, visit.itemIds),
   ...detailErrors(data, visit),
+  ...validateWarranty(visit),
 ];
 
 const byDate = (a, b) => a.date.localeCompare(b.date) || a.km - b.km;

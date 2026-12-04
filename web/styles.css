@@ -240,3 +240,18 @@ a.row .row-left { color: var(--accent); }
 .garage-more svg.icon { width: 16px; height: 16px; }
 .car-switch { margin-bottom: 12px; }
 .car-switch select { width: 100%; font-weight: 600; }
+
+/* Dashboard numbers and the "My car" page */
+.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-head h1 { margin: 0; }
+.btn-small { min-height: 44px; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { display: block; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: inherit; text-decoration: none; }
+.stat b { display: block; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.stat span { display: block; font-size: 13px; color: var(--muted); }
+#s-tread .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
+.extras summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+.extras[open] summary { margin-bottom: 8px; }
+.warranty-field { margin: 4px 0 8px 32px; }
+.spec-row input { width: 100%; }
+#s-costs .life-fill { background: var(--accent); }

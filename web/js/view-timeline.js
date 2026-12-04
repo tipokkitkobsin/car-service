@@ -1,8 +1,10 @@
 import { buildTimeline, KINDS } from '../core/timeline.js';
 import {
-  daysBetween, estimateKm, formatDate, formatKm, kmAt,
+  daysBetween, estimateKm, formatDate, formatKm,
 } from '../core/schedule.js';
 import { h, icon } from './dom.js';
+import { applySizes } from './charts.js';
+import { costSummary, kmInYear } from '../core/costs.js';
 import { t, tx } from '../core/i18n.js';
 
 const KIND_ICON = { service: 'wrench', repair: 'shield', mod: 'sparkle', part: 'note', milestone: 'flag' };
@@ -50,11 +52,30 @@ const eventItem = (event) => {
       : h('a', { class: 'tl-body', href: `#/visit/${encodeURIComponent(event.visit.id)}` }, body));
 };
 
-const yearKm = (data, year, today) => {
-  const startsAtDelivery = `${year}-01-01` <= data.car.deliveredOn;
-  const startKm = startsAtDelivery ? 0 : kmAt(data, `${Number(year) - 1}-12-31`);
-  const end = `${year}-12-31` > today ? today : `${year}-12-31`;
-  return Math.max(0, kmAt(data, end) - startKm);
+const baht = (value) => t('{amount} บาท', { amount: formatKm(value) });
+
+const kindBar = (row, max) => h('li', { class: 'row' },
+  h('span', { class: 'row-name' }, t(KINDS[row.kind])),
+  h('span', { class: 'row-left num' }, baht(row.total)),
+  h('span', { class: 'life', 'aria-hidden': 'true' }, h('span', { class: 'life-fill', 'data-pct': String(Math.round((row.total / max) * 100)) })));
+
+// Money spent, from the visits that have a price. The rest are counted so the gap stays visible.
+const costSection = (ctx) => {
+  const costs = costSummary(ctx.data, ctx.today);
+  const missing = costs.unknownCount
+    ? h('p', { class: 'muted' }, t('ยังไม่มีราคา {count} จาก {all} รายการ แตะรายการด้านล่างเพื่อเติมราคา', { count: costs.unknownCount, all: costs.knownCount + costs.unknownCount }))
+    : null;
+  const max = Math.max(1, ...costs.byKind.map((row) => row.total));
+  return h('section', { class: 'card stack', id: 's-costs' },
+    h('h2', {}, t('ค่าใช้จ่าย')),
+    h('div', { class: 'tl-stats' },
+      [
+        [t('รวมที่รู้ราคา'), baht(costs.total)],
+        [t('ปีนี้'), baht(costs.thisYear)],
+        [t('ต่อ km'), costs.perKm === null ? '–' : t('{baht} บาท', { baht: costs.perKm })],
+      ].map(([label, value]) => h('div', {}, h('span', { class: 'muted' }, label), h('b', { class: 'num' }, value)))),
+    costs.byKind.length ? h('ul', { class: 'list' }, costs.byKind.map((row) => kindBar(row, max))) : null,
+    missing);
 };
 
 const stats = (ctx) => {
@@ -68,10 +89,16 @@ const stats = (ctx) => {
     ].map(([label, value]) => h('div', {}, h('span', { class: 'muted' }, label), h('b', { class: 'num' }, value))));
 };
 
+const yearCost = (ctx, year) => {
+  const total = ctx.data.visits.filter((visit) => visit.date.startsWith(year) && Number.isFinite(visit.cost))
+    .reduce((sum, visit) => sum + visit.cost, 0);
+  return total > 0 ? baht(total) : '';
+};
+
 const yearList = (ctx) => buildTimeline(ctx.data, ctx.today, currentFilter).map(({ year, events }) => h('section', { class: 'tl-year' },
   h('div', { class: 'round-head' },
     h('h2', {}, year),
-    h('span', { class: 'muted num' }, t('วิ่งราว {km} km', { km: formatKm(yearKm(ctx.data, year, ctx.today)) }))),
+    h('span', { class: 'muted num' }, [t('วิ่งราว {km} km', { km: formatKm(kmInYear(ctx.data, year, ctx.today)) }), yearCost(ctx, year)].filter(Boolean).join(' · '))),
   h('ol', { class: 'tl-list' }, events.map(eventItem))));
 
 export const renderTimeline = (ctx) => {
@@ -88,11 +115,14 @@ export const renderTimeline = (ctx) => {
     },
   }, t(label))));
   drawChips();
-  return h('div', {},
+  const root = h('div', {},
     h('section', { class: 'card stack' },
       h('h1', {}, t('ชีวิตของ {name}', { name: ctx.data.car.name })),
       h('p', { class: 'muted' }, t('รับรถ {date} · แตะรายการเพื่อแก้ไข', { date: formatDate(ctx.data.car.deliveredOn) })),
       stats(ctx)),
+    costSection(ctx),
     chips,
     list);
+  applySizes(root);
+  return root;
 };

@@ -25,14 +25,30 @@ const roundOptions = (data, selected) => {
     t('{km} km / {years} ปี', { km: formatKm(km), years: (km / roundKm) * roundMonths / 12 })));
 };
 
+// Parts with a brand can carry a warranty end date.
+const warrantyField = (itemId, visit, isChosen) => {
+  const id = `warranty-${itemId}`;
+  const wrap = field(t('ประกันถึง (ถ้ามี)'), id, h('input', { id, name: id, type: 'date', value: visit?.warranty?.[itemId] ?? '' }));
+  wrap.classList.add('warranty-field');
+  wrap.hidden = !isChosen;
+  return wrap;
+};
+
 const itemRow = (ctx, row, visit, isChosen) => {
   const picker = isBrandable(row.item)
     ? brandPicker(ctx.data, row.item, visit?.parts?.[row.item.id] ?? '', isChosen) : null;
   const box = h('input', { type: 'checkbox', name: 'item', value: row.item.id, checked: isChosen });
-  if (picker) box.addEventListener('change', () => { picker.hidden = !box.checked; });
+  const cover = picker ? warrantyField(row.item.id, visit, isChosen) : null;
+  if (picker) {
+    box.addEventListener('change', () => {
+      picker.hidden = !box.checked;
+      cover.hidden = !box.checked;
+    });
+  }
   return h('div', {},
     h('label', { class: 'check' }, box, h('span', {}, row.item.name), URGENT.has(row.state) ? tag(row.state) : null),
-    picker);
+    picker,
+    cover);
 };
 
 const itemChecks = (ctx, visit) => {
@@ -51,6 +67,9 @@ const readForm = (form, base, data) => {
   const itemIds = [...form.querySelectorAll('input[name=item]:checked')].map((box) => box.value);
   const brandable = itemIds.filter((id) => data.items.some((item) => item.id === id && isBrandable(item)));
   const parts = partsFrom(brandable.map((id) => [id, readBrand(form, id)]));
+  const warranty = Object.fromEntries(brandable
+    .map((id) => [id, form.elements[`warranty-${id}`]?.value ?? ''])
+    .filter(([, until]) => until));
   return {
     id: base?.id ?? `v-${crypto.randomUUID()}`,
     date: value('date'),
@@ -62,6 +81,7 @@ const readForm = (form, base, data) => {
     note: value('note'),
     kind: value('kind'),
     ...(Object.keys(parts).length ? { parts } : {}),
+    ...(Object.keys(warranty).length ? { warranty } : {}),
     ...(form.elements.isKmEstimated.checked ? { isKmEstimated: true } : {}),
   };
 };

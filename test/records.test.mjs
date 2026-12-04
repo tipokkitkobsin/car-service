@@ -145,3 +145,16 @@ test('isBrandable covers parts, mods, day items and items flagged with a brand',
 test('partsFrom keeps only items with a brand', () => {
   assert.deepEqual(partsFrom([['tyre', ' Brand X '], ['oil', ''], ['battery', 'GS']]), { tyre: 'Brand X', battery: 'GS' });
 });
+
+test('a reading with impossible tread or fuel is rejected', () => {
+  const data = makeData();
+  assert.equal(validateReading(data, { date: '2026-01-01', km: 1000, tread: { fl: 50 } }, '2026-01-01').length, 1);
+  assert.equal(validateReading(data, { date: '2026-01-01', km: 1000, fuel: { litres: -1, isFull: true } }, '2026-01-01').length, 1);
+  assert.deepEqual(validateReading(data, { date: '2026-01-01', km: 1000, tread: { fl: 6 }, pressure: 34 }, '2026-01-01'), []);
+});
+
+test('a visit warranty that ends before the visit is rejected', () => {
+  const data = makeData();
+  const entry = { ...visit('w', '2026-01-01', 1000, ['tyre'], 10000), warranty: { tyre: '2025-12-31' } };
+  assert.ok(validateVisit(data, entry, '2026-01-01').some((error) => /ประกัน/.test(error)));
+});

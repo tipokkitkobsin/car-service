@@ -44,3 +44,17 @@ test('planReminders does not change the state it was given', () => {
     ...base, today: '2026-11-24', rows: [row('oil', 'soon', 20, 900)], state,
   }));
 });
+
+test('a warranty ending within 30 days is sent once', () => {
+  const cover = { itemId: 'battery', name: 'Battery', brand: 'GS', until: '2027-12-03', daysLeft: 20, isActive: true };
+  const input = { ...base, today: '2027-11-13', lastReadingDate: '2027-11-13', warranties: [cover, { ...cover, itemId: 'tyre', daysLeft: 90 }] };
+  const first = planReminders(input);
+  assert.deepEqual(kinds(first), ['warranty']);
+  assert.deepEqual(first.messages[0].rows.map((entry) => entry.itemId), ['battery']);
+  assert.deepEqual(kinds(planReminders({ ...input, state: first.nextState })), []);
+});
+
+test('an ended or replaced warranty is not sent', () => {
+  const cover = { itemId: 'battery', until: '2027-12-03', daysLeft: 5, isActive: false };
+  assert.deepEqual(kinds(planReminders({ ...base, today: '2027-11-28', lastReadingDate: '2027-11-28', warranties: [cover] })), []);
+});

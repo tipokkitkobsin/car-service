@@ -13,7 +13,12 @@ const TITLES = {
   soon: tx('**ใกล้ถึงกำหนดเช็คระยะ**'),
   watch: tx('**เข้าช่วงระวัง** ตรวจสภาพหรือเตรียมเปลี่ยน'),
   overdue: tx('**สรุปงานเกินกำหนด** (ยกยอดไปรอบถัดไปจนกว่าจะบันทึกว่าทำแล้ว)'),
+  warranty: tx('**ประกันใกล้หมด** เช็คของก่อนหมดประกัน เผื่อต้องเคลม'),
 };
+
+const warrantyLine = (cover) => t('• **{name}**{brand} ประกันหมด {date} (อีก {days} วัน)', {
+  name: cover.name, brand: cover.brand ? ` ${cover.brand}` : '', date: formatDate(cover.until), days: cover.daysLeft,
+});
 
 const lineFor = (row) => `• **${row.item.name}** ${dueText(row)} (${leftText(row)})`;
 
@@ -52,6 +57,6 @@ export const formatMessage = (message, siteUrl, car = null) => {
       [kmButton(car), linkButton(siteUrl)],
     );
   }
-  const lines = fitLines(message.rows.map(lineFor));
+  const lines = fitLines(message.rows.map(message.kind === 'warranty' ? warrantyLine : lineFor));
   return payload(withCarName([t(TITLES[message.kind]), ...lines].join('\n'), car), [linkButton(siteUrl), kmButton(car)]);
 };

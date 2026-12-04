@@ -7,6 +7,7 @@ const ASK_KM_EVERY_DAYS = 30;
 const MONDAY = 1;
 
 const WATCH_STAGE = 3;
+const WARRANTY_NOTICE_DAYS = 30;
 
 const stageFor = (row) => (row.state === 'watch' ? WATCH_STAGE : null) ?? (
   row.daysLeft <= LAST_STAGE_DAYS || (row.kmLeft !== null && row.kmLeft <= LAST_STAGE_KM) ? 2 : 1
@@ -24,8 +25,18 @@ const planSoon = (rows, sent) => {
   return { fresh, nextSent };
 };
 
-export const planReminders = ({ rows, today, lastReadingDate, estimateKm, state = {} }) => {
+// A part warranty about to end is sent once, so there is time to claim it.
+const warrantyKey = (cover) => `${cover.itemId}:${cover.until}`;
+const planWarranty = (covers, warned) => {
+  const ending = covers.filter((cover) => cover.isActive && cover.daysLeft <= WARRANTY_NOTICE_DAYS && !warned[warrantyKey(cover)]);
+  return { ending, nextWarned: { ...warned, ...Object.fromEntries(ending.map((cover) => [warrantyKey(cover), true])) } };
+};
+
+export const planReminders = ({
+  rows, today, lastReadingDate, estimateKm, state = {}, warranties = [],
+}) => {
   const { fresh, nextSent } = planSoon(rows, state.sent ?? {});
+  const { ending, nextWarned } = planWarranty(warranties, state.warned ?? {});
   const overdue = rows.filter((row) => row.state === 'overdue');
   const shouldDigest = overdue.length > 0 && isMonday(today) && state.lastDigest !== today;
   const shouldAsk = isDue(lastReadingDate, today) && isDue(state.lastAsk, today);
@@ -33,10 +44,12 @@ export const planReminders = ({ rows, today, lastReadingDate, estimateKm, state 
     ...(fresh.some((row) => row.state === 'soon') ? [{ kind: 'soon', rows: fresh.filter((row) => row.state === 'soon') }] : []),
     ...(fresh.some((row) => row.state === 'watch') ? [{ kind: 'watch', rows: fresh.filter((row) => row.state === 'watch') }] : []),
     ...(shouldDigest ? [{ kind: 'overdue', rows: overdue }] : []),
+    ...(ending.length ? [{ kind: 'warranty', rows: ending }] : []),
     ...(shouldAsk ? [{ kind: 'askKm', estimateKm, lastReadingDate }] : []),
   ];
   const nextState = {
     sent: nextSent,
+    warned: nextWarned,
     lastDigest: shouldDigest ? today : state.lastDigest ?? null,
     lastAsk: shouldAsk ? today : state.lastAsk ?? null,
   };

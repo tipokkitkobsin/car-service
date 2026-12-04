@@ -12,6 +12,7 @@ import { renderSetup } from './view-setup.js';
 import { renderHistory } from './view-history.js';
 import { renderOverview } from './view-overview.js';
 import { renderReading } from './view-reading.js';
+import { renderMyCar } from './view-mycar.js';
 import { renderTimeline } from './view-timeline.js';
 import { renderLogin, renderSettings } from './view-settings.js';
 import { renderVisit } from './view-visit.js';
@@ -56,7 +57,7 @@ const currentRoute = () => {
 };
 
 const renderNav = (route) => {
-  const active = route.startsWith('#/car/') ? '#/'
+  const active = route.startsWith('#/car/') || route === '#/mycar' ? '#/'
     : route.startsWith('#/items') || route === '#/add-car' ? '#/settings'
     : route.startsWith('#/visit/') || route.startsWith('#/reading/') ? '#/history'
     : route.startsWith('#/visit') ? '#/visit' : route;
@@ -140,6 +141,7 @@ const viewFor = (route, ctx) => {
   if (route.startsWith('#/reading/')) return renderReading(ctx, route.slice('#/reading/'.length));
   if (route === '#/history') return renderHistory(ctx);
   if (route === '#/timeline') return renderTimeline(ctx);
+  if (route === '#/mycar') return renderMyCar(ctx);
   if (route === '#/settings') return renderSettings(ctx);
   if (route === '#/items') return renderItems(ctx);
   if (route.startsWith('#/items/')) return renderItemEdit(ctx, decodeURIComponent(route.slice('#/items/'.length)));

@@ -1,10 +1,12 @@
 import { planReminders } from '../web/core/alerts.js';
 import { buildStatuses, estimateKm } from '../web/core/schedule.js';
 import { formatMessage } from './format.js';
+import { warranties } from '../web/core/extras.js';
 
 const markSent = (state, next, kind) => {
   if (kind === 'soon' || kind === 'watch') return { ...state, sent: next.sent };
   if (kind === 'overdue') return { ...state, lastDigest: next.lastDigest };
+  if (kind === 'warranty') return { ...state, warned: next.warned };
   return { ...state, lastAsk: next.lastAsk };
 };
 
@@ -19,6 +21,7 @@ export const runReminders = async ({
     lastReadingDate: estimate.last?.date ?? null,
     estimateKm: estimate.km,
     state,
+    warranties: warranties(data, today),
   });
   let progress = state;
   for (const message of messages) {

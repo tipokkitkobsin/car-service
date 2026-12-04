@@ -115,7 +115,7 @@ export const itemStatus = (item, data, today, km) => {
 export const allReadings = (data, ignoreVisitId = null) => [
   ...data.readings,
   ...data.visits
-    .filter((visit) => visit.id !== ignoreVisitId && !visit.isKmEstimated)
+    .filter((visit) => visit.id !== ignoreVisitId && !visit.isKmEstimated && Number.isFinite(visit.km))
     .map(({ date, km }) => ({ date, km })),
 ].sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
 

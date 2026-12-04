@@ -100,7 +100,16 @@ test('lifespans carry the km driven on each install, estimated when an end is a 
   assert.deepEqual(spans.map((span) => [span.km, span.isKmEstimated]), [[80000, false], [10000, true], [5000, true]]);
 });
 
-test('a span has no km when an end has no reading', () => {
-  const data = makeData({ visits: [visit('a', '2024-01-01', null, ['tyre'])] });
-  assert.equal(lifespans(data, 'tyre', '2024-06-01')[0].km, null);
+test('a visit without km gets an estimated km from the readings around it', () => {
+  const data = makeData({
+    visits: [
+      visit('a', '2024-01-01', 80000, ['oil']),
+      visit('b', '2024-07-01', null, ['tyre']),
+      visit('c', '2025-01-01', 90000, ['oil']),
+    ],
+  });
+  const [original, changed] = lifespans(data, 'tyre', '2025-01-01');
+  assert.ok(original.km > 80000 && original.km < 90000);
+  assert.equal(original.isKmEstimated, true);
+  assert.ok(changed.km > 0 && changed.isKmEstimated);
 });

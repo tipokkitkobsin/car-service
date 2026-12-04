@@ -1,6 +1,6 @@
 // Numbers behind the home-screen charts. Pure functions over the stored data.
 import {
-  addMonths, allReadings, daysBetween, estimateKm, lastDone, nextRound,
+  addMonths, allReadings, daysBetween, estimateKm, kmAt, lastDone, nextRound,
 } from './schedule.js';
 import { tx } from './i18n.js';
 
@@ -67,20 +67,24 @@ export const lifespans = (data, itemId, today) => {
   }));
   const spans = [...original, ...changed];
   const now = estimateKm(data, today);
-  const startOf = (span) => (span.visit
-    ? { km: span.visit.km ?? null, isEstimated: Boolean(span.visit.isKmEstimated) }
-    : { km: 0, isEstimated: false });
+  // A visit without km gets the odometer estimated for its date.
+  const startOf = (span) => {
+    if (!span.visit) return { km: 0, isEstimated: false };
+    const hasKm = Number.isFinite(span.visit.km);
+    return hasKm
+      ? { km: span.visit.km, isEstimated: Boolean(span.visit.isKmEstimated) }
+      : { km: kmAt(data, span.visit.date), isEstimated: true };
+  };
   const endOf = (index) => (index + 1 < spans.length
     ? startOf(spans[index + 1])
     : { km: now.km, isEstimated: now.isEstimated });
   return spans.map((span, index) => {
     const start = startOf(span);
     const end = endOf(index);
-    const hasKm = start.km !== null && end.km !== null;
     return {
       ...span,
       days: daysBetween(span.from, span.to),
-      km: hasKm ? Math.max(0, end.km - start.km) : null,
+      km: Math.max(0, end.km - start.km),
       isKmEstimated: start.isEstimated || end.isEstimated,
       isCurrent: index === spans.length - 1,
     };

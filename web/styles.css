@@ -255,3 +255,4 @@ a.row .row-left { color: var(--accent); }
 .warranty-field { margin: 4px 0 8px 32px; }
 .spec-row input { width: 100%; }
 #s-costs .life-fill { background: var(--accent); }
+.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

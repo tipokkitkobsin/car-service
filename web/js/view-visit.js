@@ -26,9 +26,12 @@ const roundOptions = (data, selected) => {
 };
 
 // Parts with a brand can carry a warranty end date.
-const warrantyField = (itemId, visit, isChosen) => {
-  const id = `warranty-${itemId}`;
-  const wrap = field(t('ประกันถึง (ถ้ามี)'), id, h('input', { id, name: id, type: 'date', value: visit?.warranty?.[itemId] ?? '' }));
+const warrantyField = (item, visit, isChosen) => {
+  const id = `warranty-${item.id}`;
+  const input = h('input', {
+    id, name: id, type: 'date', value: visit?.warranty?.[item.id] ?? '', 'aria-label': `${t('ประกันถึง (ถ้ามี)')} · ${item.name}`,
+  });
+  const wrap = field(t('ประกันถึง (ถ้ามี)'), id, input);
   wrap.classList.add('warranty-field');
   wrap.hidden = !isChosen;
   return wrap;
@@ -38,7 +41,7 @@ const itemRow = (ctx, row, visit, isChosen) => {
   const picker = isBrandable(row.item)
     ? brandPicker(ctx.data, row.item, visit?.parts?.[row.item.id] ?? '', isChosen) : null;
   const box = h('input', { type: 'checkbox', name: 'item', value: row.item.id, checked: isChosen });
-  const cover = picker ? warrantyField(row.item.id, visit, isChosen) : null;
+  const cover = picker ? warrantyField(row.item, visit, isChosen) : null;
   if (picker) {
     box.addEventListener('change', () => {
       picker.hidden = !box.checked;

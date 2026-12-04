@@ -9,9 +9,17 @@ import { t } from '../core/i18n.js';
 const baht = (value) => t('{amount} บาท', { amount: formatKm(value) });
 const kmLabel = (km, isEstimated) => `${isEstimated ? '~' : ''}${formatKm(km)} km`;
 
-const specRow = (row = { label: '', value: '' }) => h('div', { class: 'grid-2 spec-row' },
-  h('input', { name: 'specLabel', 'aria-label': t('หัวข้อ'), maxlength: 60, value: t(row.label), placeholder: t('หัวข้อ') }),
-  h('input', { name: 'specValue', 'aria-label': t('ค่า'), maxlength: 200, value: row.value, placeholder: t('ค่า') }));
+// Suggested labels are stored as their Thai source text, so they follow the language switch.
+const specRow = (row = { label: '', value: '' }) => {
+  const shown = t(row.label);
+  return h('div', { class: 'grid-2 spec-row' },
+    h('input', {
+      name: 'specLabel', 'aria-label': t('หัวข้อ'), maxlength: 60, value: shown, placeholder: t('หัวข้อ'), 'data-key': row.label,
+    }),
+    h('input', { name: 'specValue', 'aria-label': shown || t('ค่า'), maxlength: 200, value: row.value, placeholder: t('ค่า') }));
+};
+
+const labelOf = (input) => (input.dataset.key && input.value === t(input.dataset.key) ? input.dataset.key : input.value);
 
 const specSection = (ctx) => {
   const saved = ctx.data.car.spec ?? [];
@@ -22,7 +30,7 @@ const specSection = (ctx) => {
   const onSubmit = async (event) => {
     event.preventDefault();
     error.hidden = true;
-    const labels = [...event.target.querySelectorAll('[name=specLabel]')].map((input) => input.value);
+    const labels = [...event.target.querySelectorAll('[name=specLabel]')].map(labelOf);
     const values = [...event.target.querySelectorAll('[name=specValue]')].map((input) => input.value);
     // Rows left without a value are suggestions the owner skipped.
     const entered = labels.map((label, index) => ({ label, value: values[index] })).filter((row) => row.value.trim());

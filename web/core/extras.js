@@ -77,7 +77,11 @@ export const treadSeries = (data) => {
   const first = points[0];
   const last = points[points.length - 1];
   const kmSpan = points.length > 1 ? last.km - first.km : 0;
-  const wear = kmSpan > 0 ? roundTo(((first.min - last.min) / kmSpan) * KM_PER_WEAR_STEP, 2) : null;
+  // Wear compares only the tyres measured at both checks.
+  const shared = first ? Object.keys(last.values).filter((position) => position in first.values) : [];
+  const minOf = (values) => Math.min(...shared.map((position) => values[position]));
+  const wear = kmSpan > 0 && shared.length
+    ? roundTo(((minOf(first.values) - minOf(last.values)) / kmSpan) * KM_PER_WEAR_STEP, 2) : null;
   const kmToLimit = wear > 0 ? Math.max(0, Math.round(((last.min - TREAD_LIMIT_MM) / wear) * KM_PER_WEAR_STEP)) : null;
   return { points, wearPer10k: wear, kmToLimit, limitMm: TREAD_LIMIT_MM };
 };
@@ -91,15 +95,16 @@ export const fuelEconomy = (data) => {
   fills.forEach((fill) => {
     pending = [...pending, fill];
     if (!fill.fuel.isFull) return;
-    if (lastFull) {
-      const km = fill.km - lastFull.km;
+    const km = lastFull ? fill.km - lastFull.km : 0;
+    // A full fill with no distance since the last one (a top-up) starts a new tank without a result.
+    if (km > 0) {
       const litres = pending.reduce((sum, entry) => sum + entry.fuel.litres, 0);
       const costs = pending.map((entry) => entry.fuel.cost);
       const hasAllCosts = costs.every(Number.isFinite);
       tanks.push({
         from: lastFull.date, to: fill.date, km, litres,
-        kmPerLitre: km > 0 ? roundTo(km / litres, 1) : null,
-        bahtPerKm: hasAllCosts && km > 0 ? roundTo(costs.reduce((sum, cost) => sum + cost, 0) / km, 2) : null,
+        kmPerLitre: roundTo(km / litres, 1),
+        bahtPerKm: hasAllCosts ? roundTo(costs.reduce((sum, cost) => sum + cost, 0) / km, 2) : null,
       });
     }
     lastFull = fill;
@@ -157,3 +162,16 @@ export const cleanSpec = (rows) => {
 };
 
 export const updateSpec = (data, rows) => ({ ...data, car: { ...data.car, spec: cleanSpec(rows) } });
+
+const sumFuel = (before, added) => ({
+  litres: roundTo(before.litres + added.litres, 2),
+  cost: Number.isFinite(before.cost) && Number.isFinite(added.cost) ? before.cost + added.cost : null,
+  isFull: added.isFull,
+});
+
+// A new reading on a day that already has one keeps that day's details; a second fill adds up.
+export const mergeReading = (existing, reading) => {
+  if (!existing) return reading;
+  const fuel = existing.fuel && reading.fuel ? sumFuel(existing.fuel, reading.fuel) : reading.fuel ?? existing.fuel;
+  return { ...existing, ...reading, ...(fuel ? { fuel } : {}) };
+};

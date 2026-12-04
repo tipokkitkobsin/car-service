@@ -129,3 +129,26 @@ test('spec rows are trimmed, blank rows dropped, and too-long text rejected', as
   assert.throws(() => cleanSpec([{ label: 'x'.repeat(61), value: 'y' }]), /ยาว/);
   assert.throws(() => cleanSpec([{ label: '', value: 'y' }]), /หัวข้อ/);
 });
+
+test('tread wear compares only the tyres measured both times', () => {
+  const data = makeData({
+    readings: [
+      { date: '2025-01-01', km: 90000, tread: { rl: 8 } },
+      { date: '2026-01-01', km: 100000, tread: { fl: 5, fr: 5, rl: 7, rr: 7 } },
+    ],
+  });
+  assert.equal(treadSeries(data).wearPer10k, 1);
+});
+
+test('a tank with no distance is skipped, not shown as null', () => {
+  const data = makeData({
+    readings: [
+      { date: '2026-01-01', km: 100000, fuel: { litres: 40, cost: 1400, isFull: true } },
+      { date: '2026-01-02', km: 100000, fuel: { litres: 2, cost: 70, isFull: true } },
+      { date: '2026-01-10', km: 100500, fuel: { litres: 25, cost: 875, isFull: true } },
+    ],
+  });
+  const economy = fuelEconomy(data);
+  assert.deepEqual(economy.tanks.map((tank) => tank.kmPerLitre), [20]);
+  assert.equal(economy.average, 20);
+});

@@ -158,3 +158,23 @@ test('a visit warranty that ends before the visit is rejected', () => {
   const entry = { ...visit('w', '2026-01-01', 1000, ['tyre'], 10000), warranty: { tyre: '2025-12-31' } };
   assert.ok(validateVisit(data, entry, '2026-01-01').some((error) => /ประกัน/.test(error)));
 });
+
+test('a plain km reading keeps the fuel and tyre details already saved that day', () => {
+  const data = makeData({ readings: [{ date: '2026-01-01', km: 1000, fuel: { litres: 40, cost: 1400, isFull: true }, tread: { fl: 6 } }] });
+  const [reading] = addReading(data, { date: '2026-01-01', km: 1010 }).readings;
+  assert.equal(reading.km, 1010);
+  assert.deepEqual(reading.fuel, { litres: 40, cost: 1400, isFull: true });
+  assert.deepEqual(reading.tread, { fl: 6 });
+});
+
+test('a second fill on the same day adds its litres and cost', () => {
+  const data = makeData({ readings: [{ date: '2026-01-01', km: 1000, fuel: { litres: 10, cost: 350, isFull: false } }] });
+  const [reading] = addReading(data, { date: '2026-01-01', km: 1000, fuel: { litres: 30, cost: 1050, isFull: true } }).readings;
+  assert.deepEqual(reading.fuel, { litres: 40, cost: 1400, isFull: true });
+});
+
+test('editing a reading keeps its extras', () => {
+  const data = makeData({ readings: [{ date: '2026-01-01', km: 1000, pressure: 34 }] });
+  const [reading] = updateReading(data, '2026-01-01', { date: '2026-01-02', km: 1005, pressure: 34 }).readings;
+  assert.equal(reading.pressure, 34);
+});

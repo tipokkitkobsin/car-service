@@ -45,8 +45,9 @@ const extrasFields = () => h('details', { class: 'extras' },
     h('label', { class: 'check', htmlFor: 'fuelFull' },
       h('input', { type: 'checkbox', id: 'fuelFull', name: 'fuelFull', checked: true }),
       h('span', {}, t('เติมเต็มถัง'))),
-    h('p', { class: 'group-title' }, t('ความลึกดอกยาง (มม.)')),
-    h('div', { class: 'grid-2' }, TYRE_POSITIONS.map((position) => field(t(TYRE_LABELS[position]), `tread-${position}`, numberInput(`tread-${position}`, '6.5')))),
+    h('fieldset', { class: 'plain-fieldset' },
+      h('legend', { class: 'group-title' }, t('ความลึกดอกยาง (มม.)')),
+      h('div', { class: 'grid-2' }, TYRE_POSITIONS.map((position) => field(t(TYRE_LABELS[position]), `tread-${position}`, numberInput(`tread-${position}`, '6.5'))))),
     field(t('ลมยาง (psi)'), 'pressure', numberInput('pressure', '35'))));
 
 const readExtras = (form) => {
@@ -69,8 +70,7 @@ const kmForm = (ctx) => {
     event.preventDefault();
     error.hidden = true;
     const form = event.target;
-    const sameDay = ctx.data.readings.find((entry) => entry.date === ctx.today) ?? {};
-    const reading = { ...sameDay, date: ctx.today, km: parseNumber(input.value), ...readExtras(form) };
+    const reading = { date: ctx.today, km: parseNumber(input.value), ...readExtras(form) };
     try {
       await submitting(button, () => ctx.mutate((data) => {
         const errors = validateReading(data, reading, ctx.today);

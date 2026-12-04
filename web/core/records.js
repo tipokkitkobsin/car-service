@@ -1,7 +1,7 @@
 // Validation and immutable updates for visits and odometer readings.
 import { allReadings, daysBetween } from './schedule.js';
 import { t } from './i18n.js';
-import { validateExtras, validateWarranty } from './extras.js';
+import { mergeReading, validateExtras, validateWarranty } from './extras.js';
 
 const MAX_KM = 2000000;
 const MAX_KM_PER_DAY = 1500;
@@ -107,10 +107,13 @@ export const updateInterval = (data, id, intervalKm, intervalMonths) => {
   };
 };
 
-export const addReading = (data, reading) => ({
-  ...data,
-  readings: [...data.readings.filter((entry) => entry.date !== reading.date), reading].sort(byDate),
-});
+export const addReading = (data, reading) => {
+  const existing = data.readings.find((entry) => entry.date === reading.date);
+  return {
+    ...data,
+    readings: [...data.readings.filter((entry) => entry.date !== reading.date), mergeReading(existing, reading)].sort(byDate),
+  };
+};
 
 export const deleteReading = (data, date) => ({
   ...data,

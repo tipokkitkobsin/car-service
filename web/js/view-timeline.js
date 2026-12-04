@@ -90,9 +90,8 @@ const stats = (ctx) => {
 };
 
 const yearCost = (ctx, year) => {
-  const total = ctx.data.visits.filter((visit) => visit.date.startsWith(year) && Number.isFinite(visit.cost))
-    .reduce((sum, visit) => sum + visit.cost, 0);
-  return total > 0 ? baht(total) : '';
+  const row = costSummary(ctx.data, ctx.today).byYear.find((entry) => entry.year === year);
+  return row?.total > 0 ? baht(row.total) : '';
 };
 
 const yearList = (ctx) => buildTimeline(ctx.data, ctx.today, currentFilter).map(({ year, events }) => h('section', { class: 'tl-year' },

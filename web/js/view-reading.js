@@ -32,7 +32,8 @@ export const renderReading = (ctx, date) => {
     event.preventDefault();
     error.hidden = true;
     const form = event.target;
-    const next = { date: form.elements.date.value, km: parseNumber(form.elements.km.value) };
+    // Fuel and tyre details stay with the reading when its date or km is corrected.
+    const next = { ...reading, date: form.elements.date.value, km: parseNumber(form.elements.km.value) };
     try {
       await submitting(save, () => ctx.mutate((data) => {
         const errors = validateReading(data, next, ctx.today, { replaceDate: reading.date });

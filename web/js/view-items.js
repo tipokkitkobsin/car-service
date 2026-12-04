@@ -50,13 +50,16 @@ const carForm = (ctx) => {
   const read = (form) => (data) => updateCar(data, {
     name: form.elements.carName.value,
     deliveredOn: form.elements.carDelivered.value,
+    deliveredKm: parseNumber(form.elements.carDeliveredKm.value) ?? 0,
     roundKm: parseNumber(form.elements.carRoundKm.value),
     roundMonths: parseNumber(form.elements.carRoundMonths.value),
   });
   return h('form', { class: 'card stack', onSubmit: saveWith(ctx, save, error, read, 'car: update details') },
     h('h2', {}, t('ข้อมูลรถ')),
     field(t('ชื่อรถ'), 'carName', h('input', { id: 'carName', maxlength: 80, value: car.name })),
-    field(t('วันรับรถ'), 'carDelivered', h('input', { id: 'carDelivered', type: 'date', max: ctx.today, value: car.deliveredOn })),
+    h('div', { class: 'grid-2' },
+      field(t('วันรับรถ'), 'carDelivered', h('input', { id: 'carDelivered', type: 'date', max: ctx.today, value: car.deliveredOn })),
+      field(t('เลขไมล์ตอนรับรถ'), 'carDeliveredKm', h('input', { id: 'carDeliveredKm', inputmode: 'numeric', value: String(car.deliveredKm ?? 0) }))),
     h('div', { class: 'grid-2' },
       field(t('เช็คระยะทุกกี่ km'), 'carRoundKm', h('input', { id: 'carRoundKm', inputmode: 'numeric', value: String(car.roundKm) })),
       field(t('หรือทุกกี่เดือน'), 'carRoundMonths', h('input', { id: 'carRoundMonths', inputmode: 'numeric', value: String(car.roundMonths) }))),

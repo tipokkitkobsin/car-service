@@ -18,7 +18,7 @@ const RULE_FIELDS = {
   record: [],
   event: [],
 };
-const CAR_FIELDS = ['name', 'deliveredOn', 'roundKm', 'roundMonths', 'language'];
+const CAR_FIELDS = ['name', 'deliveredOn', 'deliveredKm', 'roundKm', 'roundMonths', 'language'];
 
 const isWhole = (value, max) => Number.isInteger(value) && value > 0 && value <= max;
 
@@ -125,6 +125,8 @@ export const deleteItem = (data, id) => {
 const carErrors = (car) => [
   ...(typeof car.name === 'string' && car.name.trim() && car.name.length <= MAX_NAME_LENGTH ? [] : [t('ต้องมีชื่อรถ')]),
   ...(isValidDate(car.deliveredOn) ? [] : [t('วันรับรถไม่ถูกต้อง')]),
+  ...(car.deliveredKm === undefined || (Number.isInteger(car.deliveredKm) && car.deliveredKm >= 0 && car.deliveredKm <= MAX_KM)
+    ? [] : [t('เลขไมล์ตอนรับรถต้องเป็นจำนวนเต็ม 0 ขึ้นไป')]),
   ...(isWhole(car.roundKm, MAX_KM) ? [] : [t('ระยะรอบเช็คต้องเป็นจำนวนเต็มบวก')]),
   ...(isWhole(car.roundMonths, MAX_MONTHS) ? [] : [t('จำนวนเดือนของรอบต้องเป็นจำนวนเต็มบวก')]),
   ...(car.language === undefined || car.language in LANGUAGES ? [] : [t('ภาษาไม่ถูกต้อง')]),

@@ -58,3 +58,17 @@ test('an ended or replaced warranty is not sent', () => {
   const cover = { itemId: 'battery', until: '2027-12-03', daysLeft: 5, isActive: false };
   assert.deepEqual(kinds(planReminders({ ...base, today: '2027-11-28', lastReadingDate: '2027-11-28', warranties: [cover] })), []);
 });
+
+test('warned keys are dropped once a warranty is no longer active', () => {
+  const state = { warned: { 'battery:2025-01-01': true, 'shock:2027-12-20': true } };
+  const covers = [{ itemId: 'shock', until: '2027-12-20', daysLeft: 10, isActive: true }];
+  const plan = planReminders({ ...base, today: '2027-12-10', lastReadingDate: '2027-12-10', warranties: covers, state });
+  assert.deepEqual(plan.nextState.warned, { 'shock:2027-12-20': true });
+});
+
+test('a long warranty list is sent in batches, so none is marked without being sent', () => {
+  const covers = Array.from({ length: 12 }, (_, index) => ({ itemId: `p${index}`, until: '2027-12-20', daysLeft: 5, isActive: true }));
+  const plan = planReminders({ ...base, today: '2027-12-15', lastReadingDate: '2027-12-15', warranties: covers });
+  assert.equal(plan.messages[0].rows.length, 10);
+  assert.equal(Object.keys(plan.nextState.warned).length, 10);
+});

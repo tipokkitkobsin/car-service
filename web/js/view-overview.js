@@ -55,6 +55,7 @@ const readExtras = (form) => {
   const tread = Object.fromEntries(TYRE_POSITIONS.map((position) => [position, value(`tread-${position}`)]).filter(([, mm]) => mm !== null));
   const litres = value('fuelLitres');
   const pressure = value('pressure');
+  if (litres === null && value('fuelCost') !== null) throw new Error(t('ใส่จำนวนลิตรที่เติมด้วย'));
   return {
     ...(Object.keys(tread).length ? { tread } : {}),
     ...(pressure === null ? {} : { pressure }),
@@ -70,8 +71,8 @@ const kmForm = (ctx) => {
     event.preventDefault();
     error.hidden = true;
     const form = event.target;
-    const reading = { date: ctx.today, km: parseNumber(input.value), ...readExtras(form) };
     try {
+      const reading = { date: ctx.today, km: parseNumber(input.value), ...readExtras(form) };
       await submitting(button, () => ctx.mutate((data) => {
         const errors = validateReading(data, reading, ctx.today);
         if (errors.length) throw new Error(errors[0]);

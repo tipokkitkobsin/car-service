@@ -1,6 +1,6 @@
 // Numbers behind the home-screen charts. Pure functions over the stored data.
 import {
-  addMonths, allReadings, daysBetween, estimateKm, kmAt, lastDone, nextRound,
+  addMonths, allReadings, daysBetween, deliveryKm, estimateKm, kmAt, lastDone, nextRound,
 } from './schedule.js';
 import { tx } from './i18n.js';
 
@@ -27,7 +27,7 @@ const cycleStart = (data) => {
   const last = anchor ? lastDone(anchor, data) : null;
   if (last && last.km !== null) return { date: last.date, km: last.km };
   const visit = latestRealVisit(data);
-  return visit ? { date: visit.date, km: visit.km } : { date: data.car.deliveredOn, km: 0 };
+  return visit ? { date: visit.date, km: visit.km } : { date: data.car.deliveredOn, km: deliveryKm(data.car) };
 };
 
 export const roundProgress = (data, today) => {
@@ -69,7 +69,7 @@ export const lifespans = (data, itemId, today) => {
   const now = estimateKm(data, today);
   // A visit without km gets the odometer estimated for its date.
   const startOf = (span) => {
-    if (!span.visit) return { km: 0, isEstimated: false };
+    if (!span.visit) return { km: deliveryKm(data.car), isEstimated: false };
     const hasKm = Number.isFinite(span.visit.km);
     return hasKm
       ? { km: span.visit.km, isEstimated: Boolean(span.visit.isKmEstimated) }
@@ -100,7 +100,7 @@ export const odometerSeries = (data, today) => {
     .filter((point) => point.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
   const hasStart = points.some((point) => point.date <= data.car.deliveredOn);
-  const withStart = hasStart ? points : [{ date: data.car.deliveredOn, km: 0, isEstimated: true }, ...points];
+  const withStart = hasStart ? points : [{ date: data.car.deliveredOn, km: deliveryKm(data.car), isEstimated: data.car.deliveredKm === undefined }, ...points];
   const last = withStart[withStart.length - 1];
   return last && last.date < today
     ? [...withStart, { date: today, km: estimateKm(data, today).km, isEstimated: true }]

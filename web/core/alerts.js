@@ -8,6 +8,8 @@ const MONDAY = 1;
 
 const WATCH_STAGE = 3;
 const WARRANTY_NOTICE_DAYS = 30;
+// Few enough lines to fit one Discord message; the rest go out the next day.
+const WARRANTY_BATCH = 10;
 
 const stageFor = (row) => (row.state === 'watch' ? WATCH_STAGE : null) ?? (
   row.daysLeft <= LAST_STAGE_DAYS || (row.kmLeft !== null && row.kmLeft <= LAST_STAGE_KM) ? 2 : 1
@@ -27,9 +29,14 @@ const planSoon = (rows, sent) => {
 
 // A part warranty about to end is sent once, so there is time to claim it.
 const warrantyKey = (cover) => `${cover.itemId}:${cover.until}`;
+// Keys of warranties that ended or were replaced are dropped, so the state does not grow.
 const planWarranty = (covers, warned) => {
-  const ending = covers.filter((cover) => cover.isActive && cover.daysLeft <= WARRANTY_NOTICE_DAYS && !warned[warrantyKey(cover)]);
-  return { ending, nextWarned: { ...warned, ...Object.fromEntries(ending.map((cover) => [warrantyKey(cover), true])) } };
+  const active = covers.filter((cover) => cover.isActive);
+  const ending = active
+    .filter((cover) => cover.daysLeft <= WARRANTY_NOTICE_DAYS && !warned[warrantyKey(cover)])
+    .slice(0, WARRANTY_BATCH);
+  const kept = active.filter((cover) => warned[warrantyKey(cover)]);
+  return { ending, nextWarned: Object.fromEntries([...kept, ...ending].map((cover) => [warrantyKey(cover), true])) };
 };
 
 export const planReminders = ({

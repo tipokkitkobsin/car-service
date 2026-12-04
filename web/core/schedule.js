@@ -27,6 +27,9 @@ export const todayInBangkok = (now = new Date()) => new Intl.DateTimeFormat('en-
   timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(now);
 
+// Odometer when the car was handed over. Older data has none, so 0.
+export const deliveryKm = (car) => car.deliveredKm ?? 0;
+
 export const roundForKm = (km, roundKm) => Math.ceil(km / roundKm) * roundKm;
 
 export const formatKm = (km) => Number(km).toLocaleString('en-US');

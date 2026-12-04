@@ -152,3 +152,17 @@ test('a tank with no distance is skipped, not shown as null', () => {
   assert.deepEqual(economy.tanks.map((tank) => tank.kmPerLitre), [20]);
   assert.equal(economy.average, 20);
 });
+
+test('km at delivery is taken off the km counted from delivery', async () => {
+  const { lifespans } = await import('../web/core/insights.js');
+  const base = makeData({ visits: [paid('a', '2025-03-01', 100014, 5000)] });
+  const data = { ...base, car: { ...base.car, deliveredKm: 14 } };
+  assert.equal(costSummary(data, '2025-03-01').perKm, 0.05);
+  assert.equal(lifespans(data, 'tyre', '2025-03-01')[0].km, 100000);
+});
+
+test('the car accepts a km at delivery and rejects a negative one', async () => {
+  const { updateCar } = await import('../web/core/items.js');
+  assert.equal(updateCar(makeData(), { deliveredKm: 14 }).car.deliveredKm, 14);
+  assert.throws(() => updateCar(makeData(), { deliveredKm: -1 }));
+});

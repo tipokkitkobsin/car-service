@@ -1,5 +1,5 @@
 // Money spent on the car, from the cost saved on each visit. Visits without a price are counted, not guessed.
-import { estimateKm, kmAt } from './schedule.js';
+import { deliveryKm, estimateKm, kmAt } from './schedule.js';
 import { kindOf } from './timeline.js';
 
 const roundTo = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
@@ -9,7 +9,7 @@ const perKmOf = (total, km) => (total > 0 && km > 0 ? roundTo(total / km, 2) : n
 
 // km driven in a calendar year; the delivery year starts from 0.
 export const kmInYear = (data, year, today) => {
-  const startKm = `${year}-01-01` <= data.car.deliveredOn ? 0 : kmAt(data, `${Number(year) - 1}-12-31`);
+  const startKm = `${year}-01-01` <= data.car.deliveredOn ? deliveryKm(data.car) : kmAt(data, `${Number(year) - 1}-12-31`);
   const endDate = `${year}-12-31` > today ? today : `${year}-12-31`;
   return Math.max(0, kmAt(data, endDate) - startKm);
 };
@@ -43,7 +43,7 @@ export const costSummary = (data, today) => {
     knownCount: visits.filter(hasCost).length,
     unknownCount: visits.filter((visit) => !hasCost(visit)).length,
     thisYear: sumCost(visits.filter((visit) => visit.date.startsWith(today.slice(0, 4)))),
-    perKm: perKmOf(total, estimateKm(data, today).km),
+    perKm: perKmOf(total, estimateKm(data, today).km - deliveryKm(data.car)),
     byKind: kindRows(visits),
     byYear: years.map((year) => yearRow(data, visits, year, today)),
   };

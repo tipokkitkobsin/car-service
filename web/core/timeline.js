@@ -1,5 +1,7 @@
 // The car's life story: every visit plus computed milestones, grouped by year.
-import { addDays, allReadings, daysBetween, formatKm } from './schedule.js';
+import {
+  addDays, allReadings, daysBetween, deliveryKm, formatKm,
+} from './schedule.js';
 import { t, tx } from './i18n.js';
 
 const MILESTONE_KM = 50000;
@@ -18,7 +20,7 @@ export const kindOf = (visit) => visit.kind ?? (visit.itemIds.some(isOilChange) 
 const withStart = (data) => {
   const readings = allReadings(data);
   const hasStart = readings.some((reading) => reading.date <= data.car.deliveredOn);
-  return hasStart ? readings : [{ date: data.car.deliveredOn, km: 0 }, ...readings];
+  return hasStart ? readings : [{ date: data.car.deliveredOn, km: deliveryKm(data.car) }, ...readings];
 };
 
 const crossings = (from, to) => {
@@ -34,7 +36,7 @@ export const milestones = (data, today) => {
   const readings = withStart(data);
   const passed = readings.slice(1).flatMap((reading, index) => crossings(readings[index], reading));
   return [
-    { date: data.car.deliveredOn, km: 0, title: t('รับรถ'), isKmEstimated: false },
+    { date: data.car.deliveredOn, km: deliveryKm(data.car), title: t('รับรถ'), isKmEstimated: false },
     ...passed.map(({ km, date }) => ({ date, km, title: `${formatKm(km)} km`, isKmEstimated: true })),
   ].filter((mark) => mark.date <= today);
 };

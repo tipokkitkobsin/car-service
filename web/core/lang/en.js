@@ -412,4 +412,7 @@ export const en = {
   'ใส่หัวข้อของสเปกทุกแถว': 'Every spec row needs a label',
   'ไม่ทราบราคา': 'No price',
   '• **{name}**{brand} ประกันหมด {date} (อีก {days} วัน)': '• **{name}**{brand} warranty ends {date} ({days} days left)',
+  'เลขไมล์ตอนรับรถ': 'Odometer at delivery',
+  'เลขไมล์ตอนรับรถต้องเป็นจำนวนเต็ม 0 ขึ้นไป': 'Odometer at delivery must be a whole number, 0 or more',
+  'ใส่จำนวนลิตรที่เติมด้วย': 'Enter the litres you filled as well',
 };

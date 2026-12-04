@@ -61,7 +61,8 @@ life.pct > 100 ? h('span', { class: 'life-over', 'aria-hidden': 'true' }) : null
 export const lifespanChart = (spans, limitDays, nameFor) => {
   const scale = Math.max(limitDays ?? 0, ...spans.map((span) => span.days)) * 1.08;
   const pct = (days) => `${(days / scale) * 100}%`;
-  const summary = spans.map((span, index) => t('{name} {days} วัน', { name: nameFor(span, index), days: span.days })).join(', ');
+  const kmText = (span) => (span.km === null ? '' : ` · ${span.isKmEstimated ? '~' : ''}${formatKm(span.km)} km`);
+  const summary = spans.map((span, index) => t('{name} {days} วัน', { name: nameFor(span, index), days: span.days }) + kmText(span)).join(', ');
   const limitText = limitDays ? t(' · ช่วงระวัง {days} วัน', { days: limitDays }) : '';
   return h('div', { class: 'spans', role: 'img', 'aria-label': t('อายุแต่ละครั้ง: {summary}', { summary: summary + limitText }) },
     limitDays ? h('div', { class: 'spans-layer', 'aria-hidden': 'true' },
@@ -73,7 +74,7 @@ export const lifespanChart = (spans, limitDays, nameFor) => {
     h('span', { class: 'span-name' }, nameFor(span, index)),
     h('span', { class: 'span-track' },
       h('span', { class: `span-bar${span.isCurrent ? ' span-current' : ''}`, 'data-width': pct(span.days) })),
-    h('span', { class: 'span-days' }, h('span', { class: 'num' }, t('{days} วัน', { days: span.days })),
+    h('span', { class: 'span-days' }, h('span', { class: 'num' }, t('{days} วัน', { days: span.days }) + kmText(span)),
       [span.brand && t(span.brand), span.isCurrent ? t('ใช้อยู่') : ''].filter(Boolean).map((text) => ` · ${text}`).join('')))));
 };
 

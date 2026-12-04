@@ -66,9 +66,25 @@ export const lifespans = (data, itemId, today) => {
     brand: visit.parts?.[itemId] ?? '',
   }));
   const spans = [...original, ...changed];
-  return spans.map((span, index) => ({
-    ...span, days: daysBetween(span.from, span.to), isCurrent: index === spans.length - 1,
-  }));
+  const now = estimateKm(data, today);
+  const startOf = (span) => (span.visit
+    ? { km: span.visit.km ?? null, isEstimated: Boolean(span.visit.isKmEstimated) }
+    : { km: 0, isEstimated: false });
+  const endOf = (index) => (index + 1 < spans.length
+    ? startOf(spans[index + 1])
+    : { km: now.km, isEstimated: now.isEstimated });
+  return spans.map((span, index) => {
+    const start = startOf(span);
+    const end = endOf(index);
+    const hasKm = start.km !== null && end.km !== null;
+    return {
+      ...span,
+      days: daysBetween(span.from, span.to),
+      km: hasKm ? Math.max(0, end.km - start.km) : null,
+      isKmEstimated: start.isEstimated || end.isEstimated,
+      isCurrent: index === spans.length - 1,
+    };
+  });
 };
 
 export const odometerSeries = (data, today) => {

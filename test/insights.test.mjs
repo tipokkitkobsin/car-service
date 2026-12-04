@@ -87,3 +87,20 @@ test('the ring counts to the next service of the anchor item, not the round name
   assert.equal(progress.kmLeft, 8000);
   assert.equal(progress.daysLeft, 151);
 });
+
+test('lifespans carry the km driven on each install, estimated when an end is a guess', () => {
+  const data = makeData({
+    visits: [
+      visit('a', '2024-01-01', 80000, ['tyre']),
+      { ...visit('b', '2025-01-01', 90000, ['tyre']), isKmEstimated: true },
+      visit('c', '2025-06-01', 95000, ['oil']),
+    ],
+  });
+  const spans = lifespans(data, 'tyre', '2025-06-01');
+  assert.deepEqual(spans.map((span) => [span.km, span.isKmEstimated]), [[80000, false], [10000, true], [5000, true]]);
+});
+
+test('a span has no km when an end has no reading', () => {
+  const data = makeData({ visits: [visit('a', '2024-01-01', null, ['tyre'])] });
+  assert.equal(lifespans(data, 'tyre', '2024-06-01')[0].km, null);
+});
